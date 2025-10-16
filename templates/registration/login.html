@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Entrar · Sheets Sync{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-6 col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <div class="text-center mb-3">
+          <div class="avatar-dot mx-auto mb-2" style="width:40px;height:40px;font-size:1rem;">🔐</div>
+          <h1 class="h4 m-0">Entrar</h1>
+          <div class="text-body-secondary small">Use seu usuário e senha</div>
+        </div>
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}">
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          <div class="mb-3">
+            <label class="form-label" for="id_username">Usuário</label>
+            <input type="text" name="username" autofocus required id="id_username" class="form-control" value="{{ form.username.value|default_if_none:'' }}">
+            {% if form.username.errors %}<div class="invalid-feedback d-block">{{ form.username.errors|join:", " }}</div>{% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="id_password">Senha</label>
+            <input type="password" name="password" required id="id_password" class="form-control">
+            {% if form.password.errors %}<div class="invalid-feedback d-block">{{ form.password.errors|join:", " }}</div>{% endif %}
+          </div>
+
+          <div class="d-grid gap-2">
+            <button class="btn btn-gradient" type="submit">Entrar</button>
+          </div>
+        </form>
+
+        <div class="text-center mt-3">
+          <a class="small text-body-secondary" href="/admin/">Ir para o Admin</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

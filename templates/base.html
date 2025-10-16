@@ -1,0 +1,264 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br" data-bs-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{% block title %}Sheets Sync{% endblock %}</title>
+
+  <!-- Bootstrap & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- HTMX -->
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+
+  <style>
+    :root{
+      --brand:#7c3aed;          /* roxo */
+      --brand-2:#06b6d4;        /* ciano */
+      --brand-3:#22c55e;        /* verde */
+      --grad:linear-gradient(135deg,var(--brand) 0%,#4f46e5 45%,var(--brand-2) 100%);
+      --glass-bg:rgba(255,255,255,.55);
+      --glass-bd:rgba(255,255,255,.25);
+    }
+    [data-bs-theme="dark"]{
+      --glass-bg:rgba(20,22,26,.5);
+      --glass-bd:rgba(255,255,255,.08);
+    }
+
+    body{
+      background:
+        radial-gradient(1200px 600px at -10% -10%, rgba(124,58,237,.15), transparent 60%),
+        radial-gradient(1000px 500px at 110% 10%, rgba(6,182,212,.15), transparent 60%),
+        radial-gradient(800px 400px at 50% 120%, rgba(34,197,94,.12), transparent 55%);
+    }
+
+    /* NAVBAR */
+    .nav-gradient{
+      background: var(--grad);
+      color:#fff;
+      backdrop-filter: saturate(160%) blur(4px);
+      border-bottom: 1px solid var(--glass-bd);
+    }
+    .nav-gradient .navbar-brand, .nav-gradient .nav-link, .nav-gradient .navbar-text{ color:#fff; }
+    .nav-gradient .nav-link.active, .nav-gradient .nav-link:hover{ opacity:.9; }
+
+    /* container “glass” */
+    .shell{
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bd);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.08);
+    }
+
+    /* cartões com micro interação */
+    .card-hover{ transition: transform .18s ease, box-shadow .18s ease; }
+    .card-hover:hover{ transform: translateY(-3px); box-shadow: 0 1.25rem 2rem rgba(0,0,0,.12); }
+
+    /* botões com gradiente */
+    .btn-gradient{
+      background-image: var(--grad);
+      color:#fff; border:0;
+      transition: transform .15s ease, opacity .2s ease;
+    }
+    .btn-gradient:hover{ color:#fff; transform: translateY(-1px); opacity:.95; }
+
+    /* tabela moderna */
+    .table-modern thead th{ position: sticky; top:0; z-index:1; background: var(--bs-body-bg); }
+    .table-modern tbody tr{ transition: background-color .12s ease, transform .08s ease; }
+    .table-modern tbody tr:hover{ background-color: rgba(0,0,0,.03); }
+    [data-bs-theme="dark"] .table-modern tbody tr:hover{ background-color: rgba(255,255,255,.03); }
+
+    /* overlay de loading */
+    .page-loading{
+      position: fixed; inset:0; display:none; z-index: 2001;
+      align-items:center; justify-content:center;
+      backdrop-filter: blur(3px) saturate(120%);
+      background: rgba(0,0,0,.08);
+    }
+    .page-loading.show{ display:flex; }
+
+    /* htmx indicator */
+    .htmx-indicator{ display:none; align-items:center; gap:.4rem; }
+    .htmx-request .htmx-indicator, .htmx-request.htmx-indicator{ display:inline-flex; }
+
+    /* chips suaves */
+    .badge-soft{
+      background: rgba(99,102,241,.12);
+      border:1px solid rgba(99,102,241,.25);
+    }
+
+    /* avatar “bolinha” */
+    .avatar-dot{
+      width:28px;height:28px;border-radius:50%;
+      display:inline-flex;align-items:center;justify-content:center;
+      background-image: var(--grad); color:#fff; font-size:.75rem; font-weight:700;
+    }
+  </style>
+
+  {% block head_extra %}{% endblock %}
+</head>
+<body hx-boost="true">
+
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-lg nav-gradient sticky-top">
+    <div class="container-fluid">
+      <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{% url 'core:index' %}">
+        <i class="bi bi-grid-1x2"></i> Sheets Sync
+      </a>
+
+      <button class="navbar-toggler bg-white bg-opacity-25" type="button" data-bs-toggle="collapse" data-bs-target="#topnav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div id="topnav" class="collapse navbar-collapse">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link active" href="{% url 'core:index' %}">Dashboard</a></li>
+        </ul>
+
+        <div class="d-flex align-items-center gap-2">
+          <!-- Toggle tema -->
+          <button class="btn btn-sm btn-light border-0 px-3" id="themeToggle" type="button" title="Alternar tema">
+            <i class="bi bi-moon-stars" id="iconDark"></i>
+            <i class="bi bi-sun d-none" id="iconLight"></i>
+          </button>
+
+          {% if request.user.is_authenticated %}
+            <!-- Dropdown do usuário -->
+            <div class="dropdown">
+              <button class="btn btn-light btn-sm border-0 d-flex align-items-center gap-2 px-2"
+                      type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="avatar-dot">
+                  {{ request.user.get_short_name|default:request.user.username|slice:":1"|upper }}
+                </span>
+                <span class="text-truncate" style="max-width:140px;">
+                  Olá, {{ request.user.get_short_name|default:request.user.username }}
+                </span>
+                <i class="bi bi-caret-down-fill small opacity-75"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow">
+                <li class="dropdown-header small text-body-secondary">
+                  Conectado como <strong>{{ request.user.username }}</strong>
+                </li>
+                {% if request.user.is_staff %}
+                  <li><a class="dropdown-item" href="/admin/"><i class="bi bi-speedometer2 me-2"></i>Admin</a></li>
+                  <li><hr class="dropdown-divider"></li>
+                {% endif %}
+                <li><a class="dropdown-item" href="{% url 'password_change' %}">
+                  <i class="bi bi-shield-lock me-2"></i>Alterar senha
+                </a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                  <!-- Logout por POST -->
+                  <form method="post" action="{% url 'logout' %}" class="d-inline">
+                    {% csrf_token %}
+                    <button class="dropdown-item text-danger">
+                      <i class="bi bi-box-arrow-right me-2"></i>Sair
+                    </button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+          {% else %}
+            <a class="btn btn-light btn-sm" href="{% url 'login' %}">
+              <i class="bi bi-box-arrow-in-right me-1"></i> Entrar
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- TOASTS -->
+  <div class="toast-container position-fixed top-0 end-0 p-3" id="toast-zone"></div>
+
+  <!-- OVERLAY LOADER -->
+  <div id="pageLoading" class="page-loading">
+    <div class="text-center">
+      <div class="spinner-border" role="status" aria-hidden="true"></div>
+      <div class="mt-3 fw-medium">Processando…</div>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO -->
+  <main class="container my-4">
+    <div class="p-3 p-md-4 shell">
+      <!-- fallback de mensagens do Django -->
+      {% if messages %}
+        <div class="mb-3">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <!-- área para alertas HTMX (convertidos em toast) -->
+      <div id="alerts" class="d-none"></div>
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    /* ===== Tema claro/escuro ===== */
+    (function(){
+      const root = document.documentElement;
+      const saved = localStorage.getItem('theme');
+      if(saved){ root.setAttribute('data-bs-theme', saved); }
+      const btn = document.getElementById('themeToggle');
+      const iconDark = document.getElementById('iconDark');
+      const iconLight = document.getElementById('iconLight');
+      function updateIcons(){
+        const dark = root.getAttribute('data-bs-theme') === 'dark';
+        iconDark.classList.toggle('d-none', dark);
+        iconLight.classList.toggle('d-none', !dark);
+      }
+      updateIcons();
+      btn?.addEventListener('click', () => {
+        const next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-bs-theme', next);
+        localStorage.setItem('theme', next);
+        updateIcons();
+      });
+    })();
+
+    /* ===== CSRF para HTMX (Django) ===== */
+    function getCookie(name){ const v=document.cookie.match('(^|;)\\s*'+name+'\\s*=\\s*([^;]+)'); return v? v.pop() : ''; }
+    document.body.addEventListener('htmx:configRequest', (evt) => {
+      evt.detail.headers['X-CSRFToken'] = getCookie('csrftoken');
+    });
+
+    /* ===== Loader global em qualquer request HTMX ===== */
+    const overlay = document.getElementById('pageLoading');
+    document.body.addEventListener('htmx:beforeRequest', () => overlay.classList.add('show'));
+    document.body.addEventListener('htmx:afterRequest',  () => overlay.classList.remove('show'));
+    document.body.addEventListener('htmx:sendError',     () => overlay.classList.remove('show'));
+    document.body.addEventListener('htmx:responseError', () => overlay.classList.remove('show'));
+
+    /* ===== Converte alert retornado por HTMX em Toast bonito ===== */
+    function toast(html, delay=3500){
+      const zone = document.getElementById('toast-zone');
+      const wrap = document.createElement('div');
+      wrap.className = 'toast'; wrap.role = 'alert';
+      wrap.innerHTML = `<div class="toast-body">${html}</div>`;
+      zone.appendChild(wrap);
+      const t = new bootstrap.Toast(wrap, {delay});
+      t.show();
+      wrap.addEventListener('hidden.bs.toast', () => wrap.remove());
+    }
+    document.body.addEventListener('htmx:afterSwap', (e) => {
+      if(e.target.id === 'alerts'){
+        const last = e.target.lastElementChild;
+        if(last){ toast(last.outerHTML); last.remove(); }
+      }
+    });
+  </script>
+
+  {% block body_extra %}{% endblock %}
+</body>
+</html>

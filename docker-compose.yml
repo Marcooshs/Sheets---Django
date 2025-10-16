@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16
+    container_name: sheets_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: 'sheets_db'
+      POSTGRES_USER: 'sheets_user'
+      POSTGRES_PASSWORD: 'sheets_pass'
+    # opcional expor porta no host (troque se já estiver ocupada)
+    # ports:
+    #   - '5435:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sheets_user -d sheets_db']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  web:
+    build: .
+    container_name: sheets_web
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SECRET_KEY: 'dev-secret-change-me'
+      DEBUG: '1'
+      ALLOWED_HOSTS: '127.0.0.1,localhost'
+      POSTGRES_DB: 'sheets_db'
+      POSTGRES_USER: 'sheets_user'
+      POSTGRES_PASSWORD: 'sheets_pass'
+      POSTGRES_HOST: 'db'
+      POSTGRES_PORT: '5432'
+      DB_CONN_MAX_AGE: '60'
+      GOOGLE_CREDENTIALS_PATH: '/app/credentials/credentials.json'
+      SHEETS_SPREADSHEET_NAME: 'MinhaPlanilha'
+      SHEETS_WORKSHEET_NAME: 'Página1'
+    ports:
+      - '8000:8000'
+    volumes:
+      - .:/app
+      - ./credentials.json:/app/credentials/credentials.json:ro
+
+volumes:
+  pgdata:
