@@ -7,9 +7,7 @@ services:
       POSTGRES_DB: 'sheets_db'
       POSTGRES_USER: 'sheets_user'
       POSTGRES_PASSWORD: 'sheets_pass'
-    # opcional expor porta no host (troque se já estiver ocupada)
-    # ports:
-    #   - '5435:5432'
+
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U sheets_user -d sheets_db']
       interval: 5s

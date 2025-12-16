@@ -2,9 +2,19 @@ __pycache__/
 *.pyc
 *.pyo
 *.sqlite3
+
+# Variáveis de ambiente
 .env
+.env.*
+
+# Virtualenv
 .venv/
+
+# Credenciais do Google
 credentials.json
+credentials/
+
+# Outras pastas de dados/build
 .data/
 staticfiles/
 node_modules/

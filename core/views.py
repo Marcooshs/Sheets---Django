@@ -16,7 +16,7 @@ def _render_alert(success: bool, msg: str) -> HttpResponse:
     return HttpResponse(html)
 
 
-@method_decorator(login_required, name='dispatch')
+@method_decorator(login_required, name= 'dispatch')
 class IndexView(TemplateView):
     template_name = 'core/index.html'
 
@@ -31,24 +31,32 @@ class IndexView(TemplateView):
 @require_POST
 def importar_view(request):
     ok, msg = import_from_sheets()
-    final_msg = 'importação concluída: ' + msg if ok else 'falha na importação: ' + msg
+    prefix = 'Importação concluída' if ok else 'Falha na importação'
+    final_msg = f'{prefix}: {msg}'
+
     if request.headers.get('HX-Request') == 'true':
         return _render_alert(ok, final_msg)
+
     if ok:
         messages.success(request, final_msg)
     else:
         messages.error(request, final_msg)
+
     return redirect('core:index')
 
 
 @require_POST
 def exportar_view(request):
     ok, msg = export_to_sheets()
-    final_msg = 'exportação concluída: ' + msg if ok else 'falha na exportação: ' + msg
+    prefix = 'Exportação concluída' if ok else 'Falha na exportação'
+    final_msg = f'{prefix}: {msg}'
+
     if request.headers.get('HX-Request') == 'true':
         return _render_alert(ok, final_msg)
+
     if ok:
         messages.success(request, final_msg)
     else:
         messages.error(request, final_msg)
+
     return redirect('core:index')
